@@ -1,0 +1,22 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: minio-store
+  namespace: production
+spec:
+  configuration:
+    destinationPath: s3://cnpg-prod/
+    endpointURL: https://s3.fr-par.scw.cloud
+    s3Credentials:
+        accessKeyId:
+          name: prod-secret
+          key: AWS_ACCESS_KEY_ID
+        secretAccessKey:
+          name: prod-secret
+          key: AWS_SECRET_ACCESS_KEY
+        region:
+          name: prod-secret
+          key: AWS_DEFAULT_REGION 
+    wal:
+      compression: gzip
+  retentionPolicy: "30d"

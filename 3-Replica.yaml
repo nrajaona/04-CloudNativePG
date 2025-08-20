@@ -1,0 +1,68 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: replica-cluster
+  namespace: production
+spec:
+  instances: 2
+  # primaryUpdateStrategy: unsupervised
+  bootstrap:
+    recovery:
+      source: primary-cluster
+
+  storage:
+    size: 4Gi
+
+  plugins:
+  - name: barman-cloud.cloudnative-pg.io
+    isWALArchiver: true
+    parameters:
+      barmanObjectName: minio-store
+
+  replica:
+    primary: primary-cluster
+    source: primary-cluster
+
+  postgresql:
+    parameters:
+      archive_timeout: "60s"
+
+  externalClusters:
+  - name: primary-cluster
+    plugin:
+      name: barman-cloud.cloudnative-pg.io
+      parameters:
+        barmanObjectName: minio-store
+        serverName: primary-cluster
+  - name: replica-cluster
+    plugin:
+      name: barman-cloud.cloudnative-pg.io
+      parameters:
+        barmanObjectName: minio-store
+        serverName: replica-cluster
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Backup
+metadata:
+  name: replica-backup
+  namespace: production
+spec:
+  cluster:
+    name: replica-cluster
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: replica-scheduled-backup
+  namespace: production
+spec:
+  schedule: "0 26 15 * * 1-5"
+  backupOwnerReference: self
+  cluster:
+    name: replica-cluster
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
